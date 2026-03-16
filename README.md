@@ -328,23 +328,53 @@ const systemPrompt = `
 - **Mute/Unmute**: Standard video-call controls
 - **Responsive Design**: Works on desktop and mobile
 
-## 🧪 Testing Locally
+## 🧪 Reproducible Testing (for Judges)
+
+Use these exact steps to reproduce and verify the project locally.
+
+### 1) Environment setup
 
 ```bash
-# Install dependencies
 bun install
-
-# Set environment variables
-export GOOGLE_CLOUD_PROJECT=your-project-id
-export GOOGLE_CLOUD_LOCATION=us-central1
+cp .env.example .env
+# Edit .env and set GOOGLE_CLOUD_PROJECT (and optionally GOOGLE_CLOUD_LOCATION)
 gcloud auth application-default login
-
-# Run in development mode
-bun run dev
-
-# Or run production build
-bun run start
 ```
+
+### 2) Static checks
+
+```bash
+bun run check
+node --check public/app.js
+```
+
+Expected result: no type errors and no JavaScript syntax errors.
+
+### 3) Start the app
+
+```bash
+bun run dev
+```
+
+Expected result: server starts on `http://localhost:3000`.
+
+### 4) Backend smoke test
+
+```bash
+curl -s http://localhost:3000/health
+```
+
+Expected result: JSON response with `"status":"healthy"`.
+
+### 5) End-to-end multimodal test
+
+1. Open `http://localhost:3000`
+2. Paste a job description (required)
+3. Allow camera and microphone permissions
+4. Start interview and speak naturally (including interrupting once)
+5. End interview and verify generated report appears
+
+Expected result: live two-way voice interaction, transcript updates, and post-interview report generation.
 
 ## 📊 Performance Considerations
 

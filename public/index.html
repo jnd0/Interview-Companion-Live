@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mock Interviewer — AI Interview Practice</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/favicon.ico">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,100..900;1,9..144,100..900&family=JetBrains+Mono:wght@400;500&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    /* CSS Variables */
+    :root {
+      --bg-primary: #FDFCF8;
+      --bg-secondary: #F5F3EE;
+      --bg-tertiary: #EDE9E2;
+      --text-primary: #1A1A1A;
+      --text-secondary: #6B6B6B;
+      --text-muted: #9A9A9A;
+      --accent-copper: #B87333;
+      --accent-copper-light: #D4A574;
+      --accent-navy: #1E3A5F;
+      --accent-navy-light: #3D5A80;
+      --border: #E5E2DA;
+      --shadow: rgba(26, 26, 26, 0.08);
+      --grain-opacity: 0.03;
+    }
+    
+    * { box-sizing: border-box; }
+    
+    body {
+      font-family: 'Sora', sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    
+    .font-display { font-family: 'Fraunces', serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    
+    /* Grain Overlay */
+    .grain-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: var(--grain-opacity);
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+    
+    /* Gradient Mesh */
+    .gradient-mesh {
+      background: 
+        radial-gradient(ellipse at 20% 30%, rgba(184, 115, 51, 0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 70%, rgba(30, 58, 95, 0.1) 0%, transparent 50%),
+        linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+    }
+    
+    /* Cards */
+    .editorial-card {
+      background: white;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 2px var(--shadow), 0 4px 12px var(--shadow);
+      transition: all 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+    
+    .editorial-card:hover {
+      box-shadow: 0 2px 4px var(--shadow), 0 8px 24px var(--shadow);
+    }
+    
+    /* Buttons */
+    .btn-primary {
+      position: relative;
+      font-family: 'Sora', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      background: var(--accent-navy);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 14px 28px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: all 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+    
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-navy-light);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(30, 58, 95, 0.25);
+    }
+    
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    .btn-secondary {
+      font-family: 'Sora', sans-serif;
+      font-weight: 500;
+      font-size: 14px;
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 20px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .btn-secondary:hover {
+      background: var(--bg-secondary);
+      border-color: var(--accent-copper);
+      color: var(--accent-copper);
+    }
+    
+    /* Inputs */
+    .editorial-input {
+      font-family: 'Sora', sans-serif;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px 16px;
+      font-size: 15px;
+      line-height: 1.6;
+      transition: all 0.2s ease;
+      width: 100%;
+    }
+    
+    .editorial-input:focus {
+      outline: none;
+      border-color: var(--accent-copper);
+      background: white;
+      box-shadow: 0 0 0 3px rgba(184, 115, 51, 0.1);
+    }
+    
+    /* Wizard Steps */
+    .wizard-step {
+      display: none;
+      animation: fadeIn 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+    
+    .wizard-step.active {
+      display: block;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    
+    /* Progress Bar */
+    .progress-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 32px;
+    }
+    
+    .progress-step {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .progress-dot {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 14px;
+      transition: all 0.3s ease;
+    }
+    
+    .progress-dot.pending {
+      background: var(--bg-secondary);
+      color: var(--text-muted);
+      border: 2px solid var(--border);
+    }
+    
+    .progress-dot.active {
+      background: var(--accent-navy);
+      color: white;
+    }
+    
+    .progress-dot.completed {
+      background: var(--accent-copper);
+      color: white;
+    }
+    
+    .progress-line {
+      width: 40px;
+      height: 2px;
+      background: var(--border);
+      transition: all 0.3s ease;
+    }
+    
+    .progress-line.completed {
+      background: var(--accent-copper);
+    }
+    
+    /* Role Cards */
+    .role-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    
+    .role-card {
+      padding: 16px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+      background: white;
+    }
+    
+    .role-card:hover {
+      border-color: var(--accent-copper);
+      background: linear-gradient(135deg, rgba(184, 115, 51, 0.05) 0%, white 100%);
+      transform: translateY(-2px);
+    }
+    
+    .role-card.selected {
+      border-color: var(--accent-copper);
+      background: linear-gradient(135deg, rgba(184, 115, 51, 0.1) 0%, white 100%);
+      box-shadow: 0 0 0 3px rgba(184, 115, 51, 0.1);
+    }
+    
+    .role-icon {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+    
+    .role-name {
+      font-weight: 500;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+    
+    /* Quick Demo Button */
+    .demo-banner {
+      background: linear-gradient(135deg, rgba(30, 58, 95, 0.08) 0%, rgba(184, 115, 51, 0.08) 100%);
+      border: 1px dashed var(--accent-copper);
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    
+    .demo-btn {
+      background: white;
+      border: 1px solid var(--accent-copper);
+      color: var(--accent-copper);
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-weight: 500;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    
+    .demo-btn:hover {
+      background: var(--accent-copper);
+      color: white;
+    }
+    
+    /* Template Preview */
+    .template-preview {
+      background: var(--bg-secondary);
+      border-radius: 6px;
+      padding: 16px;
+      margin-top: 16px;
+      border-left: 3px solid var(--accent-copper);
+    }
+    
+    .template-preview h4 {
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+    }
+    
+    .template-preview p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+    
+    /* Detected Role Banner */
+    .detected-role {
+      background: linear-gradient(90deg, rgba(30, 58, 95, 0.08) 0%, rgba(184, 115, 51, 0.08) 100%);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: slideDown 0.3s ease;
+    }
+    
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* Textarea with Character Count */
+    .textarea-wrapper {
+      position: relative;
+    }
+    
+    .char-count {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    
+    /* Drag and Drop Zone */
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 32px;
+      text-align: center;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--accent-copper);
+      background: rgba(184, 115, 51, 0.05);
+    }
+
+    .focus-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    .focus-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: white;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    .focus-option:hover {
+      border-color: var(--accent-copper);
+      background: rgba(184, 115, 51, 0.05);
+    }
+
+    .focus-option input {
+      accent-color: var(--accent-copper);
+    }
+
+    .focus-helper {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .signal-chip {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: white;
+      padding: 10px 12px;
+    }
+
+    .signal-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    .signal-hint {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .coach-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: linear-gradient(145deg, #fff 0%, #fbf9f4 100%);
+      box-shadow: 0 6px 18px rgba(26, 26, 26, 0.06);
+      padding: 14px;
+    }
+
+    .coach-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .coach-body {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+    
+    /* AI Avatar & Interview Styles */
+    .ai-avatar {
+      width: 180px;
+      height: 180px;
+      position: relative;
+      transition: transform 0.2s ease;
+    }
+
+    .ai-avatar-face {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+
+    .ai-avatar svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 10px 24px rgba(26, 26, 26, 0.12));
+    }
+
+    .avatar-eye {
+      transform-origin: center;
+      transition: transform 0.12s ease;
+    }
+
+    .ai-avatar.state-speaking {
+      transform: translateY(-2px);
+    }
+
+    .ai-avatar.state-thinking {
+      transform: translateY(-1px) rotate(-1deg);
+    }
+
+    .ai-avatar.state-listening {
+      transform: translateY(0);
+    }
+
+    .ai-avatar.react-nod {
+      animation: avatarNod 0.8s ease;
+    }
+
+    .ai-avatar.react-tilt {
+      animation: avatarTilt 1.1s ease;
+    }
+
+    .ai-avatar.react-lean {
+      animation: avatarLean 0.9s ease;
+    }
+
+    @keyframes avatarNod {
+      0%, 100% { transform: translateY(0); }
+      30% { transform: translateY(2px); }
+      60% { transform: translateY(-3px); }
+    }
+
+    @keyframes avatarTilt {
+      0%, 100% { transform: rotate(0deg); }
+      45% { transform: rotate(-5deg); }
+    }
+
+    @keyframes avatarLean {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(-5px); }
+    }
+
+    .ai-avatar[data-persona="professional"] .avatar-bg {
+      fill: #eef2f9;
+    }
+
+    .ai-avatar[data-persona="supportive-coach"] .avatar-bg {
+      fill: #eef8f0;
+    }
+
+    .ai-avatar[data-persona="no-nonsense"] .avatar-bg {
+      fill: #f1f1f1;
+    }
+
+    .ai-avatar[data-persona="friendly-peer"] .avatar-bg {
+      fill: #f9f2ea;
+    }
+
+    .ai-avatar.speaking .ai-avatar-face {
+      border-color: var(--accent-copper);
+      box-shadow: 0 0 0 4px rgba(184, 115, 51, 0.1), 0 0 30px rgba(184, 115, 51, 0.2);
+    }
+    
+    .audio-viz {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 40px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.3s ease;
+    }
+    
+    .audio-viz.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    
+    .audio-viz span {
+      width: 3px;
+      background: var(--accent-copper);
+      border-radius: 2px;
+      animation: audioBar 1s ease-in-out infinite;
+    }
+    
+    .audio-viz span:nth-child(1) { animation-delay: 0s; height: 20%; }
+    .audio-viz span:nth-child(2) { animation-delay: 0.1s; height: 40%; }
+    .audio-viz span:nth-child(3) { animation-delay: 0.2s; height: 60%; }
+    .audio-viz span:nth-child(4) { animation-delay: 0.3s; height: 80%; }
+    .audio-viz span:nth-child(5) { animation-delay: 0.4s; height: 60%; }
+    .audio-viz span:nth-child(6) { animation-delay: 0.5s; height: 40%; }
+    .audio-viz span:nth-child(7) { animation-delay: 0.6s; height: 20%; }
+    
+    @keyframes audioBar {
+      0%, 100% { transform: scaleY(0.6); }
+      50% { transform: scaleY(1); }
+    }
+
+    .speaking-indicator {
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-copper);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .speaking-indicator.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .transcript-jump-pill {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      background: var(--accent-navy);
+      color: #fff;
+      border-radius: 9999px;
+      padding: 8px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(30, 58, 95, 0.2);
+    }
+
+    @media print {
+      header,
+      #setup-panel,
+      #interview-interface,
+      #interview-status,
+      #history-list,
+      #replay-section,
+      #practice-panel,
+      .btn-primary,
+      .btn-secondary,
+      .grain-overlay {
+        display: none !important;
+      }
+
+      body {
+        background: #fff;
+      }
+
+      #report-panel {
+        display: block !important;
+        max-width: none !important;
+        padding: 0 !important;
+      }
+
+      #report-content {
+        font-size: 12pt;
+        line-height: 1.55;
+      }
+    }
+    
+    /* Video Panel */
+    .video-panel {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+    }
+    
+    .video-panel video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    
+    /* Audio Meter */
+    .audio-meter {
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 12px;
+    }
+    
+    .audio-meter-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.1s ease, background-color 0.2s ease;
+      width: 0%;
+    }
+    
+    .audio-meter-fill.low { background: var(--accent-copper-light); }
+    .audio-meter-fill.mid { background: var(--accent-copper); }
+    .audio-meter-fill.high { background: #C45B3C; }
+    
+    /* Transcript */
+    .transcript-container {
+      background: white;
+      border-top: 1px solid var(--border);
+      max-height: 240px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+    
+    .transcript-container::-webkit-scrollbar { width: 6px; }
+    .transcript-container::-webkit-scrollbar-track { background: transparent; }
+    .transcript-container::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    
+    .transcript-message {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--bg-secondary);
+      animation: slideIn 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+    
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .transcript-role {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+    
+    .transcript-text {
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-primary);
+    }
+    
+    .transcript-message.ai { background: linear-gradient(90deg, rgba(184, 115, 51, 0.03) 0%, transparent 100%); }
+    .transcript-message.ai .transcript-role { color: var(--accent-copper); }
+    .transcript-message.user { background: linear-gradient(90deg, transparent 0%, rgba(30, 58, 95, 0.03) 100%); }
+    .transcript-message.user .transcript-role { color: var(--accent-navy); }
+    
+    /* Status Badge */
+    .status-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 6px 12px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    
+    .status-badge.live {
+      background: rgba(196, 91, 60, 0.1);
+      color: #C45B3C;
+    }
+    
+    .status-badge.live::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      background: #C45B3C;
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    
+    /* Notifications */
+    .notification {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 14px 20px;
+      border-radius: 6px;
+      color: white;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      z-index: 10000;
+      transform: translateY(20px);
+      opacity: 0;
+      transition: all 0.3s ease;
+    }
+    
+    .notification.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    
+    .notification.success { background: #059669; }
+    .notification.error { background: #C45B3C; }
+    .notification.info { background: var(--accent-navy); }
+    
+    /* Loading Spinner */
+    .loading-spinner {
+      width: 24px;
+      height: 24px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent-copper);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    
+    @keyframes spin { to { transform: rotate(360deg); } }
+    
+    /* Utility */
+    .text-balance { text-wrap: balance; }
+
+    /* Navigation Links */
+    .nav-link {
+      font-family: 'Sora', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 6px 2px;
+      border-bottom: 2px solid transparent;
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--accent-copper);
+    }
+
+    .nav-link.active {
+      color: var(--accent-copper);
+      border-bottom-color: var(--accent-copper);
+    }
+
+    /* Home Dashboard Cards */
+    .home-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .home-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.25, 0.1, 0.25, 1);
+      text-align: left;
+    }
+
+    .home-card:hover {
+      border-color: var(--accent-copper-light);
+      box-shadow: 0 4px 20px var(--shadow), 0 1px 3px var(--shadow);
+      transform: translateY(-2px);
+    }
+
+    .home-card .card-icon {
+      font-size: 28px;
+      margin-bottom: 12px;
+    }
+
+    .home-card .card-title {
+      font-family: 'Fraunces', serif;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .home-card .card-subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .home-card .card-meta {
+      margin-top: 12px;
+      font-size: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text-muted);
+    }
+
+    .home-card.card-primary {
+      background: linear-gradient(135deg, rgba(30, 58, 95, 0.06) 0%, rgba(184, 115, 51, 0.06) 100%);
+      border-color: var(--accent-copper-light);
+    }
+
+    .home-card.card-resume {
+      background: linear-gradient(135deg, rgba(5, 150, 105, 0.06) 0%, rgba(30, 58, 95, 0.04) 100%);
+      border-color: #86EFAC;
+    }
+
+    /* Signal Tier Toggle */
+    .signals-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: none;
+      border: none;
+      width: 100%;
+      padding: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: color 0.2s ease;
+      border-top: 1px solid var(--border);
+    }
+
+    .signals-toggle:hover {
+      color: var(--accent-copper);
+    }
+
+    /* Tab Bar */
+    .tab-bar {
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .tab-btn {
+      font-family: 'Sora', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 12px 20px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--accent-copper);
+    }
+
+    .tab-btn.active {
+      color: var(--accent-copper);
+      border-bottom-color: var(--accent-copper);
+    }
+
+    /* Advanced Settings Collapse */
+    .advanced-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      padding: 10px 0;
+      transition: color 0.2s ease;
+    }
+
+    .advanced-toggle:hover {
+      color: var(--accent-copper);
+    }
+
+    .advanced-toggle svg {
+      transition: transform 0.2s ease;
+    }
+
+    .advanced-toggle[aria-expanded="true"] svg {
+      transform: rotate(180deg);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .role-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      
+      .wizard-navigation {
+        flex-direction: column;
+        gap: 12px;
+      }
+      
+      .wizard-navigation .btn-primary,
+      .wizard-navigation .btn-secondary {
+        width: 100%;
+      }
+
+      .home-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .nav-link {
+        font-size: 13px;
+        padding: 4px 0;
+      }
+    }
+
+    @media (min-width: 769px) and (max-width: 1024px) {
+      .home-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="grain-overlay"></div>
+  
+  <!-- Header -->
+  <header class="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-md border-b border-[var(--border)]">
+    <div class="max-w-5xl mx-auto px-6 py-4">
+      <div class="flex justify-between items-center">
+        <a href="/" onclick="event.preventDefault(); navigateTo('home')" class="flex items-center gap-3 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-copper)] focus-visible:ring-offset-2" aria-label="Go to home page">
+          <img src="/favicon.ico" alt="Mock Interviewer logo" class="w-9 h-9 rounded object-cover border border-[var(--border)]" />
+          <div>
+            <h1 class="font-display text-lg font-semibold text-[var(--text-primary)]">Mock Interviewer</h1>
+            <p class="text-xs text-[var(--text-secondary)]">Practice with AI</p>
+          </div>
+        </a>
+        <nav id="main-nav" class="flex items-center gap-6">
+          <button onclick="navigateTo('home')" class="nav-link active" data-view="home">Home</button>
+          <button onclick="navigateTo('history')" class="nav-link" data-view="history">History</button>
+          <button onclick="navigateTo('practice')" class="nav-link" data-view="practice">Practice</button>
+        </nav>
+        <div id="interview-status" class="hidden">
+          <span class="status-badge live">Interview Active</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="pt-20 min-h-screen">
+
+    <!-- ========== HOME VIEW ========== -->
+    <div id="view-home">
+
+      <!-- Home Dashboard -->
+      <div class="max-w-3xl mx-auto px-6 pt-8 pb-4">
+        <div class="text-center mb-8">
+          <h2 class="font-display text-3xl font-bold text-[var(--text-primary)] mb-3 text-balance">
+            Master Your Interview Skills
+          </h2>
+          <p class="text-[var(--text-secondary)] max-w-md mx-auto text-balance text-sm">
+            Practice with an AI interviewer tailored to your target role
+          </p>
+        </div>
+
+        <div class="home-grid mb-8">
+          <!-- Quick Start Card -->
+          <div id="home-quick-start" class="home-card card-primary" onclick="quickStart()">
+            <div class="card-icon">⚡</div>
+            <div class="card-title">Quick Start</div>
+            <div class="card-subtitle">Jump right in with your last settings</div>
+            <div id="home-quick-meta" class="card-meta">No previous session</div>
+          </div>
+
+          <!-- Resume Session Card (hidden by default) -->
+          <div id="home-resume-card" class="home-card card-resume hidden" onclick="resumeInterruptedInterview()">
+            <div class="card-icon">🔄</div>
+            <div class="card-title">Resume Session</div>
+            <div class="card-subtitle">Pick up your interrupted interview</div>
+            <div id="home-resume-meta" class="card-meta">Transcript preserved</div>
+          </div>
+
+          <!-- New Interview Card -->
+          <div class="home-card" onclick="showSetupWizard()">
+            <div class="card-icon">📝</div>
+            <div class="card-title">New Interview</div>
+            <div class="card-subtitle">Full setup wizard with all options</div>
+          </div>
+
+          <!-- Practice Hub Card -->
+          <div class="home-card" onclick="navigateTo('practice')">
+            <div class="card-icon">🎯</div>
+            <div class="card-title">Practice Hub</div>
+            <div class="card-subtitle">Text drills and live practice</div>
+            <div id="home-practice-meta" class="card-meta"></div>
+          </div>
+
+          <!-- History Card -->
+          <div class="home-card" onclick="navigateTo('history')">
+            <div class="card-icon">📊</div>
+            <div class="card-title">History & Trends</div>
+            <div class="card-subtitle">Review past reports and track progress</div>
+            <div id="home-history-meta" class="card-meta"></div>
+          </div>
+
+          <!-- Try Demo Card -->
+          <div class="home-card" onclick="startQuickDemo()">
+            <div class="card-icon">🚀</div>
+            <div class="card-title">Try Demo</div>
+            <div class="card-subtitle">Quick run with example data</div>
+          </div>
+        </div>
+      </div>
+
+    <!-- Setup Wizard (nested inside home view) -->
+    <div id="setup-panel" class="hidden max-w-2xl mx-auto px-6 py-4">
+      
+      <!-- Wizard Container -->
+      <div class="editorial-card rounded-lg p-6 md:p-8">
+        
+        <!-- Progress Bar -->
+        <div class="progress-bar">
+          <div class="progress-step">
+            <div id="progress-1" class="progress-dot active">1</div>
+          </div>
+          <div id="line-1" class="progress-line"></div>
+          <div class="progress-step">
+            <div id="progress-2" class="progress-dot pending">2</div>
+          </div>
+          <div id="line-2" class="progress-line"></div>
+          <div class="progress-step">
+            <div id="progress-3" class="progress-dot pending">3</div>
+          </div>
+        </div>
+        
+        <!-- Step 1: Select Role -->
+        <div id="step-1" class="wizard-step active">
+          <h3 class="font-display text-xl font-semibold mb-2">What role are you interviewing for?</h3>
+          <p class="text-sm text-[var(--text-secondary)] mb-6">
+            Select a role to get started, or choose "Custom" to paste your own job description
+          </p>
+          
+          <div class="mb-6">
+            <div class="flex items-center gap-2 mb-3">
+              <span class="text-xs font-medium text-[var(--text-muted)] uppercase tracking-wider">Technology</span>
+              <div class="flex-1 h-px bg-[var(--border)]"></div>
+            </div>
+            <div class="role-grid">
+              <div class="role-card" onclick="selectRole('frontend-dev')" data-role="frontend-dev">
+                <div class="role-icon">💻</div>
+                <div class="role-name">Frontend Developer</div>
+              </div>
+              <div class="role-card" onclick="selectRole('backend-dev')" data-role="backend-dev">
+                <div class="role-icon">⚙️</div>
+                <div class="role-name">Backend Developer</div>
+              </div>
+              <div class="role-card" onclick="selectRole('fullstack-dev')" data-role="fullstack-dev">
+                <div class="role-icon">🚀</div>
+                <div class="role-name">Full Stack Developer</div>
+              </div>
+              <div class="role-card" onclick="selectRole('mobile-dev')" data-role="mobile-dev">
+                <div class="role-icon">📱</div>
+                <div class="role-name">Mobile Developer</div>
+              </div>
+              <div class="role-card" onclick="selectRole('devops')" data-role="devops">
+                <div class="role-icon">🔄</div>
+                <div class="role-name">DevOps Engineer</div>
+              </div>
+              <div class="role-card" onclick="selectRole('data-scientist')" data-role="data-scientist">
+                <div class="role-icon">📊</div>
+                <div class="role-name">Data Scientist</div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="mb-6">
+            <div class="flex items-center gap-2 mb-3">
+              <span class="text-xs font-medium text-[var(--text-muted)] uppercase tracking-wider">Product & Design</span>
+              <div class="flex-1 h-px bg-[var(--border)]"></div>
+            </div>
+            <div class="role-grid">
+              <div class="role-card" onclick="selectRole('product-manager')" data-role="product-manager">
+                <div class="role-icon">📋</div>
+                <div class="role-name">Product Manager</div>
+              </div>
+              <div class="role-card" onclick="selectRole('ux-designer')" data-role="ux-designer">
+                <div class="role-icon">🎨</div>
+                <div class="role-name">UX Designer</div>
+              </div>
+              <div class="role-card" onclick="selectRole('product-designer')" data-role="product-designer">
+                <div class="role-icon">✨</div>
+                <div class="role-name">Product Designer</div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="mb-8">
+            <div class="flex items-center gap-2 mb-3">
+              <span class="text-xs font-medium text-[var(--text-muted)] uppercase tracking-wider">Other</span>
+              <div class="flex-1 h-px bg-[var(--border)]"></div>
+            </div>
+            <div class="role-grid">
+              <div class="role-card" onclick="selectRole('marketing')" data-role="marketing">
+                <div class="role-icon">📢</div>
+                <div class="role-name">Marketing Manager</div>
+              </div>
+              <div class="role-card" onclick="selectRole('sales')" data-role="sales">
+                <div class="role-icon">🤝</div>
+                <div class="role-name">Sales Rep</div>
+              </div>
+              <div class="role-card" onclick="selectRole('custom')" data-role="custom">
+                <div class="role-icon">📝</div>
+                <div class="role-name">Custom Role</div>
+              </div>
+            </div>
+          </div>
+          
+          <div id="selected-role-preview" class="hidden">
+            <div class="template-preview">
+              <h4 id="preview-title">Role Selected</h4>
+              <p id="preview-description">Description will appear here...</p>
+            </div>
+          </div>
+          
+          <div class="flex justify-end">
+            <button onclick="goToStep(2)" id="btn-step-1" class="btn-primary" disabled>
+              Continue
+              <svg class="w-4 h-4 inline ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        
+        <!-- Step 2: Job Description -->
+        <div id="step-2" class="wizard-step">
+          <h3 class="font-display text-xl font-semibold mb-2">Paste the job description</h3>
+          <p class="text-sm text-[var(--text-secondary)] mb-6">
+            The AI will analyze this to ask relevant questions. You can paste from LinkedIn, company websites, or job boards.
+          </p>
+          
+          <!-- Detected Role Banner (hidden by default) -->
+          <div id="detected-role-banner" class="detected-role hidden">
+            <div class="text-xl">🔍</div>
+            <div class="flex-1">
+              <p class="text-sm font-medium text-[var(--text-primary)]">Detected: <span id="detected-role-name">Role Name</span></p>
+              <p class="text-xs text-[var(--text-secondary)]">We've loaded a matching template for this role</p>
+            </div>
+            <button onclick="clearDetectedRole()" class="text-xs text-[var(--text-muted)] hover:text-[var(--accent-copper)]">
+              Clear
+            </button>
+          </div>
+          
+          <div class="textarea-wrapper mb-4">
+            <textarea 
+              id="job-description" 
+              rows="10"
+              class="editorial-input pr-16"
+              placeholder="Paste the job description here..."
+              oninput="handleJDInput(this)"
+              onpaste="handleJDPaste(event)"></textarea>
+            <span id="jd-char-count" class="char-count">0 chars</span>
+          </div>
+
+          <div class="mb-4">
+            <p class="text-xs uppercase tracking-wider text-[var(--text-muted)] font-medium mb-2">Auto-paste from URL</p>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="job-url-input" type="url" class="editorial-input flex-1" placeholder="https://www.linkedin.com/jobs/view/..." aria-label="Job posting URL">
+              <button id="job-url-fetch-btn" type="button" onclick="importJobDescriptionFromUrl()" class="btn-secondary whitespace-nowrap">Fetch URL</button>
+            </div>
+            <p id="job-url-status" class="text-xs text-[var(--text-secondary)] mt-2">Supports LinkedIn, Greenhouse, Lever, and most job pages.</p>
+          </div>
+          
+          <div class="flex items-center justify-between mb-6">
+            <div class="text-xs text-[var(--text-secondary)]">
+              <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              Supports drag & drop of TXT and Markdown files
+            </div>
+            
+            <div class="flex gap-2">
+              <button onclick="loadExample('jd')" class="text-xs text-[var(--accent-copper)] hover:underline">
+                Load example
+              </button>
+            </div>
+          </div>
+
+          <input id="jd-file-input" type="file" accept=".txt,.md,text/plain,text/markdown" class="hidden">
+          <div id="jd-drop-zone" class="drop-zone mb-6">
+            <p class="font-medium text-sm text-[var(--text-primary)] mb-1">Drop a text job description here</p>
+            <p class="text-xs text-[var(--text-secondary)] mb-4">Use a TXT or Markdown file if you do not want to paste manually.</p>
+            <button id="jd-upload-button" type="button" class="btn-secondary">Choose file</button>
+          </div>
+           
+          <div class="wizard-navigation flex justify-between">
+            <button onclick="goToStep(1)" class="btn-secondary">
+              <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+              </svg>
+              Back
+            </button>
+            
+            <div class="flex gap-3">
+              <button onclick="goToStep(3)" class="btn-secondary">
+                Skip
+              </button>
+              <button onclick="goToStep(3)" id="btn-step-2" class="btn-primary">
+                Continue
+                <svg class="w-4 h-4 inline ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Step 3: Resume (Optional) -->
+        <div id="step-3" class="wizard-step">
+          <h3 class="font-display text-xl font-semibold mb-2">Add your background</h3>
+          <p class="text-sm text-[var(--text-secondary)] mb-6">
+            Optional but recommended — helps the AI ask personalized questions about your experience.
+          </p>
+          
+          <div class="textarea-wrapper mb-4">
+            <textarea 
+              id="resume-text" 
+              rows="8"
+              class="editorial-input pr-16"
+              placeholder="Paste your resume, LinkedIn profile, or key highlights..."
+              oninput="handleResumeInput(this)"
+            ></textarea>
+            <span id="resume-char-count" class="char-count">0 chars</span>
+          </div>
+          
+          <div class="flex justify-end mb-6">
+            <button onclick="loadExample('resume')" class="text-xs text-[var(--accent-copper)] hover:underline">
+              Load example background
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+            <label class="block">
+              <span class="text-xs uppercase tracking-wider text-[var(--text-muted)] font-medium">Difficulty</span>
+              <select id="difficulty-level" class="editorial-input mt-2" onchange="handleDifficultyChange(this)">
+                <option value="warmup">Warm-up</option>
+                <option value="standard" selected>Standard</option>
+                <option value="grilling">Grilling</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-xs uppercase tracking-wider text-[var(--text-muted)] font-medium">Target duration</span>
+              <select id="target-duration" class="editorial-input mt-2" onchange="handleTargetDurationChange(this)">
+                <option value="15">15 min</option>
+                <option value="30" selected>30 min</option>
+                <option value="45">45 min</option>
+              </select>
+            </label>
+          </div>
+
+          <button id="advanced-settings-toggle" class="advanced-toggle mb-2" onclick="toggleAdvancedSettings()" aria-expanded="false">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            <span>More Options</span>
+          </button>
+
+          <div id="advanced-settings" class="hidden">
+            <div class="editorial-card rounded-lg p-4 mb-4">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h4 class="font-display text-base font-semibold">Camera & microphone check</h4>
+                  <p id="preview-status" class="text-xs text-[var(--text-secondary)]">Preview not started</p>
+                </div>
+                <button id="preview-toggle-btn" onclick="toggleSetupPreview()" class="btn-secondary text-xs px-3 py-2">
+                  Start Preview
+                </button>
+              </div>
+              <div class="rounded-lg overflow-hidden bg-[var(--bg-tertiary)] border border-[var(--border)]">
+                <video id="setup-camera-preview" class="w-full aspect-video object-cover" autoplay playsinline muted></video>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+              <label class="block">
+                <span class="text-xs uppercase tracking-wider text-[var(--text-muted)] font-medium">Language</span>
+                <select id="interview-language" class="editorial-input mt-2" onchange="handleLanguageChange(this)">
+                  <option value="en">English</option>
+                  <option value="es">Espanol</option>
+                  <option value="fr">Francais</option>
+                  <option value="de">Deutsch</option>
+                  <option value="pt">Portugues</option>
+                  <option value="ja">Japanese</option>
+                  <option value="zh">Mandarin</option>
+                  <option value="hi">Hindi</option>
+                  <option value="ar">Arabic</option>
+                  <option value="ko">Korean</option>
+                  <option value="it">Italian</option>
+                </select>
+              </label>
+
+              <label class="block">
+                <span class="text-xs uppercase tracking-wider text-[var(--text-muted)] font-medium">Session Mode</span>
+                <select id="session-mode" class="editorial-input mt-2" onchange="handleSessionModeChange(this)">
+                  <option value="standard" selected>Standard Interview</option>
+                  <option value="practice-live">Super Practice (Live Coach)</option>
+                </select>
+              </label>
+            </div>
+
+            <div id="live-practice-style-wrap" class="mb-6 hidden">
+              <label class="block">
+                <span class="text-xs uppercase tracking-wider text-[var(--text-muted)] font-medium">Live Practice Style</span>
+                <select id="live-practice-style" class="editorial-input mt-2" onchange="handleLivePracticeStyleChange(this)">
+                  <option value="guided" selected>Guided (Coaching)</option>
+                  <option value="challenge">Challenge (High Bar)</option>
+                </select>
+              </label>
+              <p class="text-xs text-[var(--text-secondary)] mt-2">In live practice mode, the interviewer speaks naturally while the coach panel gives answer guidance in real time.</p>
+            </div>
+
+            <div class="mb-6">
+              <label class="block">
+                <span class="text-xs uppercase tracking-wider text-[var(--text-muted)] font-medium">Interviewer Persona</span>
+                <select id="interviewer-persona" class="editorial-input mt-2" onchange="handlePersonaChange(this)">
+                  <option value="professional">Professional Interviewer</option>
+                  <option value="supportive-coach">Supportive Coach</option>
+                  <option value="no-nonsense">No-nonsense Evaluator</option>
+                  <option value="friendly-peer">Friendly Peer</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="mb-6">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs uppercase tracking-wider text-[var(--text-muted)] font-medium">Focus Areas</span>
+                <span id="focus-area-summary" class="focus-helper">Balanced interview mix</span>
+              </div>
+              <div class="focus-grid">
+                <label class="focus-option">
+                  <input type="checkbox" value="technical deep-dive" onchange="handleFocusAreaChange(this)">
+                  <span>Technical deep-dive</span>
+                </label>
+                <label class="focus-option">
+                  <input type="checkbox" value="behavioral" onchange="handleFocusAreaChange(this)">
+                  <span>Behavioral</span>
+                </label>
+                <label class="focus-option">
+                  <input type="checkbox" value="system design" onchange="handleFocusAreaChange(this)">
+                  <span>System design</span>
+                </label>
+                <label class="focus-option">
+                  <input type="checkbox" value="culture fit" onchange="handleFocusAreaChange(this)">
+                  <span>Culture fit</span>
+                </label>
+                <label class="focus-option">
+                  <input type="checkbox" value="salary negotiation" onchange="handleFocusAreaChange(this)">
+                  <span>Salary negotiation</span>
+                </label>
+                <label class="focus-option">
+                  <input type="checkbox" value="intro pitch" onchange="handleFocusAreaChange(this)">
+                  <span>Intro pitch</span>
+                </label>
+              </div>
+            </div>
+          </div>
+           
+          <div id="loading-indicator" class="hidden text-center py-4">
+            <div class="loading-spinner mx-auto mb-3"></div>
+            <p class="text-sm text-[var(--text-secondary)]">Preparing your interview...</p>
+          </div>
+          
+          <div class="wizard-navigation flex justify-between">
+            <button onclick="goToStep(2)" class="btn-secondary">
+              <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+              </svg>
+              Back
+            </button>
+            
+            <button onclick="startInterview()" id="start-btn" class="btn-primary">
+              <svg class="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+              </svg>
+              Start Interview
+            </button>
+          </div>
+
+        </div>
+        
+      </div>
+    </div> <!-- /setup-panel -->
+    </div> <!-- /view-home -->
+    
+    <!-- ========== INTERVIEW VIEW ========== -->
+    <div id="view-interview" class="hidden">
+    <div id="interview-interface" class="max-w-6xl mx-auto px-6 py-6">
+      <div class="editorial-card rounded-lg px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="text-sm text-[var(--text-secondary)]">
+          <span class="font-medium text-[var(--text-primary)]">Difficulty:</span>
+          <span id="interview-difficulty-label">Standard</span>
+        </div>
+        <div class="text-sm text-[var(--text-secondary)]">
+          <span class="font-medium text-[var(--text-primary)]">Timer:</span>
+          <span id="interview-timer" class="font-mono">00:00</span>
+          <span id="interview-target" class="text-[var(--text-muted)] ml-1">/ 30:00</span>
+        </div>
+        <div class="text-sm text-[var(--text-secondary)]">
+          <span class="font-medium text-[var(--text-primary)]">Language:</span>
+          <span id="interview-language-label">English</span>
+        </div>
+      </div>
+
+      <div class="editorial-card rounded-lg overflow-hidden mb-4">
+        <!-- Primary Signals (always visible) -->
+        <div class="grid grid-cols-3 gap-3 px-4 py-3">
+          <div class="signal-chip">
+            <p class="text-xs uppercase tracking-wide text-[var(--text-muted)]">Speaking Pace</p>
+            <p id="signal-speaking-pace" class="signal-value">-</p>
+            <p id="signal-speaking-pace-hint" class="signal-hint">Starts after your first responses</p>
+          </div>
+          <div class="signal-chip">
+            <p class="text-xs uppercase tracking-wide text-[var(--text-muted)]">Filler Words</p>
+            <p id="signal-filler-count" class="signal-value">0</p>
+            <p id="signal-filler-count-hint" class="signal-hint">Cumulative count this interview</p>
+          </div>
+          <div class="signal-chip">
+            <p class="text-xs uppercase tracking-wide text-[var(--text-muted)]">STAR Structure</p>
+            <p id="signal-star-checklist" class="signal-value">S- T- A- R-</p>
+            <p id="signal-star-checklist-hint" class="signal-hint">Updates after each answer</p>
+          </div>
+        </div>
+
+        <!-- Expanded Signals (collapsed by default) -->
+        <div id="expanded-signals" class="hidden px-4 pb-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="signal-chip">
+              <p class="text-xs uppercase tracking-wide text-[var(--text-muted)]">Answer Length</p>
+              <p id="signal-answer-length" class="signal-value">-</p>
+              <p id="signal-answer-length-hint" class="signal-hint">Measured from your latest response</p>
+            </div>
+            <div class="signal-chip">
+              <p class="text-xs uppercase tracking-wide text-[var(--text-muted)]">Response Latency</p>
+              <p id="signal-response-latency" class="signal-value">-</p>
+              <p id="signal-response-latency-hint" class="signal-hint">Measured after each AI question</p>
+            </div>
+            <div class="signal-chip">
+              <p class="text-xs uppercase tracking-wide text-[var(--text-muted)]">Talk Ratio</p>
+              <p id="signal-talk-ratio" class="signal-value">-</p>
+              <p id="signal-talk-ratio-hint" class="signal-hint">Tracks conversation share</p>
+            </div>
+            <div class="signal-chip">
+              <p class="text-xs uppercase tracking-wide text-[var(--text-muted)]">Hedging Words</p>
+              <p id="signal-hedging-count" class="signal-value">0</p>
+              <p id="signal-hedging-count-hint" class="signal-hint">Cumulative count this interview</p>
+            </div>
+            <div class="signal-chip">
+              <p class="text-xs uppercase tracking-wide text-[var(--text-muted)]">Long Pauses</p>
+              <p id="signal-silence-gaps" class="signal-value">0</p>
+              <p id="signal-silence-gaps-hint" class="signal-hint">Pauses above 4 seconds</p>
+            </div>
+            <div class="signal-chip">
+              <p class="text-xs uppercase tracking-wide text-[var(--text-muted)]">Topic Coverage</p>
+              <p id="signal-topic-coverage" class="signal-value">-</p>
+              <p id="signal-topic-coverage-hint" class="signal-hint">JD key terms mentioned</p>
+            </div>
+            <div class="signal-chip">
+              <p class="text-xs uppercase tracking-wide text-[var(--text-muted)]">Audio Confidence</p>
+              <p id="signal-audio-confidence" class="signal-value">-</p>
+              <p id="signal-audio-confidence-hint" class="signal-hint">Derived from vocal steadiness</p>
+            </div>
+          </div>
+        </div>
+
+        <button id="expand-signals-btn" class="signals-toggle" onclick="toggleExpandedSignals()">
+          <span>▼ View All Details</span>
+        </button>
+      </div>
+
+      <div id="live-practice-coach-panel" class="hidden editorial-card rounded-lg px-4 py-4 mb-4">
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <div>
+            <p class="text-xs uppercase tracking-wider text-[var(--text-muted)] font-medium">Super Practice Live Coach</p>
+            <p id="live-practice-status" class="text-sm text-[var(--text-secondary)]">Waiting for the next interviewer question...</p>
+          </div>
+          <button id="live-practice-reveal-btn" onclick="revealPracticeCoachExample()" class="btn-secondary !py-2 !px-3 text-xs hidden">Reveal Example</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div class="coach-card">
+            <p class="coach-title">Question Focus</p>
+            <p id="live-practice-question" class="coach-body">No active question yet.</p>
+          </div>
+
+          <div class="coach-card">
+            <p class="coach-title">Quick Approach</p>
+            <p id="live-practice-approach" class="coach-body">A structured approach will appear here.</p>
+          </div>
+
+          <div class="coach-card">
+            <p class="coach-title">Key Points to Hit</p>
+            <ul id="live-practice-keypoints" class="coach-body list-disc pl-4 space-y-1">
+              <li>Guidance appears after each interviewer question.</li>
+            </ul>
+          </div>
+
+          <div class="coach-card">
+            <p class="coach-title">Common Pitfalls</p>
+            <ul id="live-practice-pitfalls" class="coach-body list-disc pl-4 space-y-1">
+              <li>Pitfall reminders appear with each guidance update.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div id="live-practice-example-wrap" class="coach-card mt-3">
+          <p class="coach-title">Example Strong Answer</p>
+          <p id="live-practice-example" class="coach-body">An example response will be shown here.</p>
+        </div>
+      </div>
+      
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+        
+        <!-- AI Panel -->
+        <div class="lg:col-span-2">
+          <div class="video-panel aspect-video flex flex-col items-center justify-center relative bg-gradient-to-br from-[var(--bg-secondary)] to-white">
+            
+            <div id="ai-avatar" class="ai-avatar mb-5">
+              <div class="ai-avatar-face">
+                <svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animated interviewer avatar">
+                  <rect x="20" y="20" width="120" height="120" rx="60" class="avatar-bg" fill="#eef2f9" />
+                  <circle id="avatar-head" cx="80" cy="80" r="48" fill="#fdfcf8" stroke="#d9d4ca" stroke-width="2" />
+                  <ellipse class="avatar-eye" cx="63" cy="70" rx="5" ry="4" fill="#1e3a5f" />
+                  <ellipse class="avatar-eye" cx="97" cy="70" rx="5" ry="4" fill="#1e3a5f" />
+                  <path d="M63 97 C72 104, 88 104, 97 97" stroke="#b87333" stroke-width="3" fill="none" stroke-linecap="round" />
+                  <rect id="avatar-mouth" x="72" y="78" width="16" height="4" rx="2" fill="#1e3a5f" />
+                </svg>
+              </div>
+            </div>
+            
+            <div class="text-center">
+              <h3 class="font-display text-2xl font-semibold text-[var(--text-primary)] mb-1">AI Interviewer</h3>
+              <p id="ai-role-display" class="text-sm text-[var(--text-secondary)]">Technical Hiring Manager</p>
+            </div>
+            
+            <div id="ai-audio-viz" class="audio-viz mt-5">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            
+            <p id="ai-speaking-text" class="speaking-indicator mt-2">Speaking</p>
+            <p id="ai-state-text" class="text-xs text-[var(--text-secondary)] mt-1">Idle</p>
+            
+            <div class="absolute top-4 right-4 flex items-center gap-2 bg-white/90 backdrop-blur px-3 py-2 rounded-lg">
+              <svg class="w-4 h-4 text-[var(--text-secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+              </svg>
+                <input 
+                  type="range" 
+                  id="ai-volume-slider" 
+                  min="0" 
+                  max="100" 
+                  value="95"
+                  aria-label="AI volume"
+                  class="w-20 h-1 bg-[var(--border)] rounded-lg appearance-none cursor-pointer"
+                  oninput="setAIVolume(this.value / 100)"
+                >
+            </div>
+            
+          </div>
+        </div>
+        
+        <!-- User Panel -->
+        <div class="lg:col-span-1">
+          <div class="video-panel aspect-video relative bg-[var(--bg-tertiary)]">
+            <video id="user-video" class="w-full h-full object-cover" autoplay playsinline muted></video>
+            
+            <div class="absolute top-4 right-4">
+              <span class="bg-white/90 backdrop-blur text-[var(--text-primary)] text-xs font-medium px-3 py-1.5 rounded">
+                You
+              </span>
+            </div>
+            
+            <div id="muted-badge" class="absolute bottom-4 right-4 hidden">
+              <span class="bg-[#C45B3C] text-white text-xs font-medium px-3 py-1.5 rounded flex items-center gap-1.5">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                </svg>
+                Muted
+              </span>
+            </div>
+          </div>
+          
+          <div class="mt-3">
+            <div class="flex justify-between items-center mb-1.5">
+              <span class="text-xs text-[var(--text-secondary)]">Microphone</span>
+              <span id="audio-level-text" class="text-xs font-mono text-[var(--text-muted)]">0%</span>
+            </div>
+            <div class="audio-meter">
+              <div id="audio-level-meter" class="audio-meter-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Transcript -->
+      <div class="editorial-card rounded-lg overflow-hidden">
+        <div class="px-5 py-3 border-b border-[var(--border)] flex justify-between items-center">
+          <h3 class="font-display text-base font-semibold">Live Conversation</h3>
+          <span class="text-xs text-[var(--text-muted)] font-mono">Real-time</span>
+        </div>
+        <div class="relative">
+        <div id="transcript" class="transcript-container" aria-live="polite" aria-label="Live transcript">
+          <div class="p-6 text-center text-[var(--text-muted)]">
+            <p class="text-sm">Conversation will appear here...</p>
+          </div>
+        </div>
+        <button id="transcript-jump-pill" type="button" onclick="scrollTranscriptToBottom()" class="transcript-jump-pill hidden" aria-label="Scroll to latest transcript message">↓ New messages</button>
+        </div>
+      </div>
+      
+      <!-- Controls -->
+      <div class="mt-5 flex justify-center gap-3">
+        <button id="mute-btn" onclick="toggleMute()" class="btn-secondary flex items-center gap-2" aria-label="Toggle microphone mute">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+          </svg>
+          <span>Mute</span>
+        </button>
+        
+        <button onclick="endInterview()" class="btn-primary bg-[#C45B3C] hover:bg-[#B54D30] flex items-center gap-2" aria-label="End interview">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 8l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M5 3a2 2 0 00-2 2v1c0 8.284 6.716 15 15 15h1a2 2 0 002-2v-3.28a1 1 0 00-.684-.948l-4.493-1.498a1 1 0 00-1.21.502l-1.13 2.257a11.042 11.042 0 01-5.516-5.517l2.257-1.128a1 1 0 00.502-1.21L9.228 3.683A1 1 0 008.279 3H5z"/>
+          </svg>
+          <span>End Interview</span>
+        </button>
+      </div>
+      <div class="mt-3 text-center text-xs text-[var(--text-muted)]">
+        ⌨ M = Mute/Unmute · Esc = End Interview
+      </div>
+    </div>
+    </div> <!-- /view-interview -->
+    
+    <!-- ========== PRACTICE VIEW ========== -->
+    <div id="view-practice" class="hidden">
+    <div class="max-w-4xl mx-auto px-6 py-8">
+      <div class="editorial-card rounded-lg overflow-hidden">
+        <div class="gradient-mesh p-6 border-b border-[var(--border)]">
+          <h2 class="font-display text-2xl font-bold text-[var(--text-primary)] mb-1">Practice Hub</h2>
+          <p class="text-sm text-[var(--text-secondary)]">Sharpen your answers with text drills or live AI coaching.</p>
+        </div>
+
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="text-drills" onclick="switchPracticeTab('text-drills')">Text Drills</button>
+          <button class="tab-btn" data-tab="live-practice" onclick="switchPracticeTab('live-practice')">Live Practice</button>
+        </div>
+
+        <div class="p-6">
+          <div id="practice-config">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+              <label class="block">
+                <span class="text-xs uppercase tracking-wider text-[var(--text-muted)] font-medium">Practice Mode</span>
+                <select id="practice-mode" class="editorial-input mt-2">
+                  <option value="guided">Guided</option>
+                  <option value="blind">Blind</option>
+                  <option value="challenge">Challenge</option>
+                </select>
+              </label>
+              <label class="block">
+                <span class="text-xs uppercase tracking-wider text-[var(--text-muted)] font-medium">Question Count</span>
+                <select id="practice-question-count" class="editorial-input mt-2">
+                  <option value="5">5</option>
+                  <option value="6" selected>6</option>
+                  <option value="8">8</option>
+                  <option value="10">10</option>
+                </select>
+              </label>
+            </div>
+
+            <div id="practice-loading" class="hidden text-sm text-[var(--text-secondary)] mb-4">Generating practice bank...</div>
+
+            <div class="flex gap-3">
+              <button onclick="startPracticeMode()" class="btn-primary">Generate Practice Session</button>
+              <button onclick="closePracticePanel()" class="btn-secondary">Back</button>
+            </div>
+          </div>
+
+          <div id="practice-session" class="hidden">
+            <p id="practice-progress" class="text-xs uppercase tracking-wider text-[var(--text-muted)] mb-2">Question 1</p>
+            <h3 id="practice-question" class="font-display text-xl font-semibold mb-4"></h3>
+
+            <div id="practice-example" class="editorial-card rounded-lg p-4 mb-4 bg-[var(--bg-secondary)]">
+              <p class="text-xs uppercase tracking-wider text-[var(--text-muted)] font-medium mb-2">Example Strong Answer</p>
+              <p id="practice-example-answer" class="text-sm text-[var(--text-secondary)]"></p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+              <div class="editorial-card rounded-lg p-4">
+                <p class="text-xs uppercase tracking-wider text-[var(--text-muted)] font-medium mb-2">Key Elements</p>
+                <ul id="practice-checklist" class="text-sm text-[var(--text-secondary)] list-disc pl-4 space-y-1"></ul>
+              </div>
+              <div class="editorial-card rounded-lg p-4">
+                <p class="text-xs uppercase tracking-wider text-[var(--text-muted)] font-medium mb-2">Common Pitfalls</p>
+                <ul id="practice-pitfalls" class="text-sm text-[var(--text-secondary)] list-disc pl-4 space-y-1"></ul>
+              </div>
+            </div>
+
+            <label class="block mb-4">
+              <span class="text-xs uppercase tracking-wider text-[var(--text-muted)] font-medium">Your Answer</span>
+              <textarea id="practice-answer" rows="6" class="editorial-input mt-2" placeholder="Type your answer here..."></textarea>
+            </label>
+
+            <div id="practice-feedback" class="hidden editorial-card rounded-lg p-4 mb-4 bg-[var(--bg-secondary)]"></div>
+
+            <div class="flex flex-wrap gap-3">
+              <button id="practice-score-btn" onclick="submitPracticeAnswer()" class="btn-primary">Score Answer</button>
+              <button onclick="retryPracticeQuestion()" class="btn-secondary">Retry Question</button>
+              <button onclick="nextPracticeQuestion()" class="btn-secondary">Next Question</button>
+              <button onclick="navigateTo('home')" class="btn-secondary">Exit Practice</button>
+            </div>
+          </div>
+        </div> <!-- /text-drills tab -->
+
+        <div id="tab-live-practice" class="hidden p-6">
+          <div class="text-center py-10">
+            <div class="text-5xl mb-4">🎙️</div>
+            <h3 class="font-display text-xl font-semibold mb-2">Live Practice Mode</h3>
+            <p class="text-sm text-[var(--text-secondary)] max-w-md mx-auto mb-6">Start a real-time interview with AI coaching overlays. The interviewer speaks naturally while you get answer guidance and scoring live.</p>
+            <div class="flex flex-col sm:flex-row gap-3 justify-center max-w-sm mx-auto">
+              <button onclick="showSetupWizard(); navigateSetupForLivePractice()" class="btn-primary">Set Up Live Practice</button>
+              <button onclick="navigateTo('home')" class="btn-secondary">Back</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    </div> <!-- /view-practice -->
+
+    <!-- ========== REPORT VIEW ========== -->
+    <div id="view-report" class="hidden">
+    <div id="report-panel" class="max-w-3xl mx-auto px-6 py-12">
+      <div class="editorial-card rounded-lg overflow-hidden">
+        <div class="gradient-mesh p-6 border-b border-[var(--border)]">
+          <h2 class="font-display text-2xl font-bold text-[var(--text-primary)] mb-1">Interview Report</h2>
+          <p id="report-meta" class="text-sm text-[var(--text-secondary)]">Performance analysis and feedback</p>
+        </div>
+        
+        <div class="p-6">
+          <div id="report-content">
+            <div class="flex flex-col items-center justify-center py-10">
+              <div class="loading-spinner mb-4"></div>
+              <p class="text-[var(--text-secondary)]">Analyzing your performance...</p>
+            </div>
+          </div>
+          
+          <div class="mt-6 flex flex-col sm:flex-row gap-3 pt-6 border-t border-[var(--border)]">
+            <button onclick="startNewInterview()" class="btn-primary flex-1 flex items-center justify-center gap-2">
+              <span>New Interview</span>
+            </button>
+            <button onclick="downloadReport()" class="btn-secondary flex-1 flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+              </svg>
+              <span>Download</span>
+            </button>
+            <button onclick="exportReportPdf()" class="btn-secondary flex-1 flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/>
+              </svg>
+              <span>Export PDF</span>
+            </button>
+            <button onclick="copyReport()" class="btn-secondary flex-1 flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2M10 18h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+              </svg>
+              <span>Copy Report</span>
+            </button>
+            <button onclick="startPracticeFromReport()" class="btn-secondary flex-1 flex items-center justify-center gap-2">
+              <span>Practice Weak Areas</span>
+            </button>
+          </div>
+
+          <div id="replay-section" class="hidden mt-6 border-t border-[var(--border)] pt-6">
+            <h3 class="font-display text-lg font-semibold mb-3">Interview Replay</h3>
+            <audio id="replay-audio-player" controls class="w-full mb-3"></audio>
+            <div id="replay-transcript-list" class="max-h-56 overflow-y-auto border border-[var(--border)] rounded-md p-2 space-y-1"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    </div> <!-- /view-report -->
+
+    <!-- ========== HISTORY VIEW ========== -->
+    <div id="view-history" class="hidden">
+    <div class="max-w-3xl mx-auto px-6 py-8">
+      <div class="editorial-card rounded-lg overflow-hidden">
+        <div class="gradient-mesh p-6 border-b border-[var(--border)]">
+          <h2 class="font-display text-2xl font-bold text-[var(--text-primary)] mb-1">Interview History</h2>
+          <p class="text-sm text-[var(--text-secondary)]">Track your progress and review past performance</p>
+        </div>
+
+        <div class="p-6 border-b border-[var(--border)]">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="rounded-md border border-[var(--border)] p-3 bg-[var(--bg-secondary)]">
+              <p class="text-xs uppercase tracking-wide text-[var(--text-muted)]">Completed</p>
+              <p id="history-total" class="font-display text-xl font-semibold text-[var(--text-primary)]">0</p>
+            </div>
+            <div class="rounded-md border border-[var(--border)] p-3 bg-[var(--bg-secondary)]">
+              <p class="text-xs uppercase tracking-wide text-[var(--text-muted)]">Average Score</p>
+              <p id="history-avg-score" class="font-display text-xl font-semibold text-[var(--text-primary)]">-</p>
+            </div>
+            <div class="rounded-md border border-[var(--border)] p-3 bg-[var(--bg-secondary)]">
+              <p class="text-xs uppercase tracking-wide text-[var(--text-muted)]">Trend</p>
+              <p id="history-trend" class="font-display text-xl font-semibold text-[var(--text-primary)]">-</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 flex items-center justify-between border-b border-[var(--border)]">
+          <span class="text-sm text-[var(--text-secondary)]">Past sessions</span>
+          <button onclick="clearInterviewHistory()" class="btn-secondary !py-1.5 !px-3 text-xs">Clear All</button>
+        </div>
+
+        <div id="history-list" class="divide-y divide-[var(--border)]">
+          <div class="p-6 text-sm text-[var(--text-secondary)] text-center">No interviews saved yet.</div>
+        </div>
+      </div>
+    </div>
+    </div> <!-- /view-history -->
+    
+  </main>
+
+  <canvas id="capture-canvas" class="hidden"></canvas>
+  <script src="/app.js"></script>
+</body>
+</html>

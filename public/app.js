@@ -99,7 +99,14 @@ let replayState = {
   chunks: [],
   startAtMs: null,
   db: null,
-  latestReplayId: null
+  latestReplayId: null,
+  mixContext: null,
+  mixDestination: null,
+  micSourceNode: null,
+  aiSourceNode: null,
+  micGainNode: null,
+  aiGainNode: null,
+  aiCaptureDestination: null
 };
 
 let avatarState = 'idle';
@@ -107,6 +114,8 @@ let avatarAnimationHandle = null;
 let avatarReactionTimeout = null;
 let liveCoachRequestInFlight = null;
 let lastCoachedQuestion = '';
+let liveCoachDebounceTimer = null;
+let liveCoachTurnBuffer = '';
 
 const DIFFICULTY_LABELS = {
   warmup: 'Warm-up',
@@ -818,9 +827,56 @@ function goToStep(step) {
   // Show new step
   currentStep = step;
   document.getElementById(`step-${currentStep}`).classList.add('active');
+  updateSetupNavigationHints();
   
   // Scroll to top
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateSetupNavigationHints() {
+  const jumpButtons = [1, 2, 3].map((index) => document.getElementById(`jump-step-${index}`));
+  jumpButtons.forEach((button, index) => {
+    if (!button) {
+      return;
+    }
+    button.classList.toggle('active', index + 1 === currentStep);
+  });
+
+  const roleStatus = document.getElementById('setup-status-role');
+  const jdStatus = document.getElementById('setup-status-jd');
+  const bgStatus = document.getElementById('setup-status-bg');
+
+  const hasRole = Boolean(selectedRole);
+  const hasJD = Boolean((document.getElementById('job-description')?.value || '').trim());
+  const hasBackground = Boolean((document.getElementById('resume-text')?.value || '').trim());
+
+  roleStatus?.classList.toggle('ready', hasRole);
+  jdStatus?.classList.toggle('ready', hasJD);
+  bgStatus?.classList.toggle('ready', hasBackground);
+}
+
+function jumpToSetupStep(step) {
+  const targetStep = Number(step);
+  if (!Number.isFinite(targetStep) || targetStep < 1 || targetStep > 3) {
+    return;
+  }
+
+  if (targetStep > 1 && !selectedRole) {
+    const quickConfig = loadQuickStartConfig();
+    const fallbackRole = quickConfig?.role && ROLE_TEMPLATES[quickConfig.role]
+      ? quickConfig.role
+      : 'frontend-dev';
+    selectRole(fallbackRole);
+  }
+
+  if (targetStep === 3) {
+    const jd = (document.getElementById('job-description')?.value || '').trim();
+    if (!jd) {
+      loadExample('jd', { notify: false });
+    }
+  }
+
+  goToStep(targetStep);
 }
 
 function updateProgressBar(step) {
@@ -881,6 +937,7 @@ function selectRole(roleKey) {
   
   // Enable continue button
   document.getElementById('btn-step-1').disabled = false;
+  updateSetupNavigationHints();
 }
 
 // ============================================
@@ -890,6 +947,7 @@ function selectRole(roleKey) {
 function handleJDInput(textarea) {
   const text = textarea.value;
   updateCharCount('jd-char-count', text.length);
+  updateSetupNavigationHints();
   
   // Debounce detection
   clearTimeout(window.detectionTimeout);
@@ -905,6 +963,7 @@ function handleJDPaste(event) {
     const text = textarea.value;
     updateCharCount('jd-char-count', text.length);
     detectRoleFromJD(text);
+    updateSetupNavigationHints();
   }, 0);
 }
 
@@ -962,6 +1021,7 @@ async function loadTextFileIntoTextarea(file, textareaId, countId) {
     textarea.value = text;
     updateCharCount(countId, text.length);
     detectRoleFromJD(text);
+    updateSetupNavigationHints();
     showNotification(`${file.name} loaded`, 'success');
   } catch (error) {
     console.error('Failed to read file:', error);
@@ -1033,6 +1093,7 @@ function showDetectedRole(roleKey) {
     setTimeout(() => {
       jdTextarea.value = template.jobDescription;
       updateCharCount('jd-char-count', template.jobDescription.length);
+      updateSetupNavigationHints();
     }, 500);
   }
 }
@@ -1046,6 +1107,7 @@ function clearDetectedRole() {
   hideDetectedRole();
   document.getElementById('job-description').value = '';
   updateCharCount('jd-char-count', 0);
+  updateSetupNavigationHints();
 }
 
 // ============================================
@@ -1054,25 +1116,42 @@ function clearDetectedRole() {
 
 function handleResumeInput(textarea) {
   updateCharCount('resume-char-count', textarea.value.length);
+  updateSetupNavigationHints();
 }
 
 // ============================================
 // EXAMPLE LOADING
 // ============================================
 
-function loadExample(type) {
+function loadExample(type, options = {}) {
+  const shouldNotify = options.notify !== false;
   const role = detectedRole || selectedRole || 'frontend-dev';
-  const template = ROLE_TEMPLATES[role];
+  let template = ROLE_TEMPLATES[role] || ROLE_TEMPLATES['frontend-dev'];
+
+  if (type === 'jd' && (!template.jobDescription || !template.jobDescription.trim())) {
+    template = ROLE_TEMPLATES['frontend-dev'];
+  }
+
+  if (type === 'resume' && (!template.resume || !template.resume.trim())) {
+    template = ROLE_TEMPLATES['frontend-dev'];
+  }
   
   if (type === 'jd') {
     document.getElementById('job-description').value = template.jobDescription;
     updateCharCount('jd-char-count', template.jobDescription.length);
-    showNotification('Example job description loaded', 'success');
+    if (shouldNotify) {
+      showNotification('Example job description loaded', 'success');
+    }
   } else if (type === 'resume') {
     document.getElementById('resume-text').value = template.resume;
     updateCharCount('resume-char-count', template.resume.length);
-    showNotification('Example background loaded', 'success');
+    if (shouldNotify) {
+      showNotification('Example background loaded', 'success');
+    }
   }
+
+  updateSetupNavigationHints();
+  updatePracticeContextNote();
 }
 
 function startQuickDemo() {
@@ -1085,6 +1164,7 @@ function startQuickDemo() {
   // Update counts
   updateCharCount('jd-char-count', DEMO_DATA.jobDescription.length);
   updateCharCount('resume-char-count', DEMO_DATA.resume.length);
+  updateSetupNavigationHints();
   
   // Show notification
   showNotification('Demo data loaded! Starting interview...', 'success');
@@ -2167,30 +2247,56 @@ function startReplayRecording() {
   }
 
   try {
+    teardownReplayMixing();
+
     replayState.chunks = [];
     replayState.startAtMs = Date.now();
-
-    const tracks = [];
     const micTrack = mediaStream.getAudioTracks()[0];
-    if (micTrack) {
-      tracks.push(micTrack);
-    }
 
-    if (audioOutputContext && audioEngine.masterGain) {
-      const destination = audioOutputContext.createMediaStreamDestination();
-      audioEngine.masterGain.connect(destination);
-      const aiTrack = destination.stream.getAudioTracks()[0];
-      if (aiTrack) {
-        tracks.push(aiTrack);
-      }
-    }
-
-    if (tracks.length === 0) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) {
       return;
     }
 
-    const combined = new MediaStream(tracks);
-    replayState.mediaRecorder = new MediaRecorder(combined, { mimeType: 'audio/webm' });
+    replayState.mixContext = new AudioContextClass({
+      sampleRate: AUDIO_CONFIG.sampleRate,
+      latencyHint: 'interactive'
+    });
+    replayState.mixDestination = replayState.mixContext.createMediaStreamDestination();
+
+    if (micTrack) {
+      replayState.micSourceNode = replayState.mixContext.createMediaStreamSource(new MediaStream([micTrack]));
+      replayState.micGainNode = replayState.mixContext.createGain();
+      replayState.micGainNode.gain.value = 1;
+      replayState.micSourceNode.connect(replayState.micGainNode);
+      replayState.micGainNode.connect(replayState.mixDestination);
+    }
+
+    if (audioOutputContext && audioEngine.masterGain) {
+      replayState.aiCaptureDestination = audioOutputContext.createMediaStreamDestination();
+      audioEngine.masterGain.connect(replayState.aiCaptureDestination);
+
+      const aiTrack = replayState.aiCaptureDestination.stream.getAudioTracks()[0];
+      if (aiTrack) {
+        replayState.aiSourceNode = replayState.mixContext.createMediaStreamSource(new MediaStream([aiTrack]));
+        replayState.aiGainNode = replayState.mixContext.createGain();
+        replayState.aiGainNode.gain.value = 1;
+        replayState.aiSourceNode.connect(replayState.aiGainNode);
+        replayState.aiGainNode.connect(replayState.mixDestination);
+      }
+    }
+
+    const mixedTrack = replayState.mixDestination.stream.getAudioTracks()[0];
+    if (!mixedTrack) {
+      teardownReplayMixing();
+      return;
+    }
+
+    if (replayState.mixContext.state === 'suspended') {
+      replayState.mixContext.resume().catch(() => {});
+    }
+
+    replayState.mediaRecorder = new MediaRecorder(new MediaStream([mixedTrack]), { mimeType: 'audio/webm' });
     replayState.mediaRecorder.ondataavailable = (event) => {
       if (event.data && event.data.size > 0) {
         replayState.chunks.push(event.data);
@@ -2204,6 +2310,7 @@ function startReplayRecording() {
 
 async function stopReplayRecording() {
   if (!replayState.mediaRecorder) {
+    teardownReplayMixing();
     return null;
   }
 
@@ -2214,6 +2321,8 @@ async function stopReplayRecording() {
     recorder.onstop = () => resolve(null);
     recorder.stop();
   });
+
+  teardownReplayMixing();
 
   if (replayState.chunks.length === 0) {
     return null;
@@ -2228,6 +2337,51 @@ async function stopReplayRecording() {
     transcript: clientTranscriptLog.slice(-200),
     blob
   };
+}
+
+function teardownReplayMixing() {
+  if (replayState.micSourceNode) {
+    replayState.micSourceNode.disconnect();
+    replayState.micSourceNode = null;
+  }
+
+  if (replayState.aiSourceNode) {
+    replayState.aiSourceNode.disconnect();
+    replayState.aiSourceNode = null;
+  }
+
+  if (replayState.micGainNode) {
+    replayState.micGainNode.disconnect();
+    replayState.micGainNode = null;
+  }
+
+  if (replayState.aiGainNode) {
+    replayState.aiGainNode.disconnect();
+    replayState.aiGainNode = null;
+  }
+
+  if (replayState.aiCaptureDestination && audioEngine.masterGain) {
+    try {
+      audioEngine.masterGain.disconnect(replayState.aiCaptureDestination);
+    } catch {
+      // Connection may already be removed when the audio context closes.
+    }
+  }
+
+  if (replayState.aiCaptureDestination) {
+    replayState.aiCaptureDestination.stream.getTracks().forEach((track) => track.stop());
+    replayState.aiCaptureDestination = null;
+  }
+
+  if (replayState.mixDestination) {
+    replayState.mixDestination.stream.getTracks().forEach((track) => track.stop());
+    replayState.mixDestination = null;
+  }
+
+  if (replayState.mixContext) {
+    replayState.mixContext.close().catch(() => {});
+    replayState.mixContext = null;
+  }
 }
 
 function renderReplayPanel(replayRecord) {
@@ -2433,6 +2587,11 @@ function resetLiveCoachPanel() {
   exampleWrap.classList.toggle('hidden', selectedLivePracticeStyle === 'challenge');
   revealBtn.classList.toggle('hidden', selectedLivePracticeStyle !== 'challenge');
   lastCoachedQuestion = '';
+  liveCoachTurnBuffer = '';
+  if (liveCoachDebounceTimer) {
+    clearTimeout(liveCoachDebounceTimer);
+    liveCoachDebounceTimer = null;
+  }
 }
 
 function revealPracticeCoachExample() {
@@ -2445,26 +2604,103 @@ function isLikelyInterviewQuestion(text) {
   if (!normalized || normalized.length < 12) {
     return false;
   }
+
+  if (normalized.includes('?')) {
+    return true;
+  }
+
   return normalized.includes('?')
     || normalized.startsWith('tell me')
     || normalized.startsWith('describe')
     || normalized.startsWith('walk me')
     || normalized.startsWith('how would')
     || normalized.startsWith('what would')
+    || normalized.startsWith('what is')
+    || normalized.startsWith('can you')
+    || normalized.startsWith('could you')
+    || normalized.startsWith('please explain')
+    || normalized.startsWith('share')
     || normalized.startsWith('why')
     || normalized.startsWith('when');
 }
 
-async function requestLiveCoachGuidance(questionText) {
+function extractCoachQuestionCandidate(text) {
+  const normalized = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!normalized) {
+    return '';
+  }
+
+  const sentenceParts = normalized
+    .split(/(?<=[?.!])\s+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  for (let i = sentenceParts.length - 1; i >= 0; i -= 1) {
+    if (sentenceParts[i].includes('?')) {
+      return sentenceParts[i].slice(0, 320);
+    }
+  }
+
+  for (let i = sentenceParts.length - 1; i >= 0; i -= 1) {
+    if (isLikelyInterviewQuestion(sentenceParts[i])) {
+      return sentenceParts[i].slice(0, 320);
+    }
+  }
+
+  if (sentenceParts.length > 0) {
+    return sentenceParts[sentenceParts.length - 1].slice(0, 320);
+  }
+
+  return normalized.slice(0, 320);
+}
+
+function queueLiveCoachFromAiTranscript(text) {
+  if (selectedSessionMode !== 'practice-live') {
+    return;
+  }
+
+  const normalized = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!normalized || normalized.length < 8) {
+    return;
+  }
+
+  if (!liveCoachTurnBuffer) {
+    liveCoachTurnBuffer = normalized;
+  } else if (normalized.startsWith(liveCoachTurnBuffer)) {
+    liveCoachTurnBuffer = normalized;
+  } else if (!liveCoachTurnBuffer.includes(normalized)) {
+    liveCoachTurnBuffer = `${liveCoachTurnBuffer} ${normalized}`.trim();
+  }
+
+  if (liveCoachDebounceTimer) {
+    clearTimeout(liveCoachDebounceTimer);
+  }
+
+  liveCoachDebounceTimer = setTimeout(() => {
+    liveCoachDebounceTimer = null;
+    const candidate = extractCoachQuestionCandidate(liveCoachTurnBuffer || normalized);
+    if (candidate) {
+      void requestLiveCoachGuidance(candidate, { force: false });
+    }
+  }, 1200);
+}
+
+async function requestLiveCoachGuidance(questionText, options = {}) {
   if (selectedSessionMode !== 'practice-live') {
     return;
   }
 
   const normalizedQuestion = String(questionText || '').trim();
-  if (!isLikelyInterviewQuestion(normalizedQuestion)) {
+  const force = options && options.force === true;
+  if (!normalizedQuestion || normalizedQuestion.length < 8) {
     return;
   }
-  if (normalizedQuestion === lastCoachedQuestion) {
+  if (!force && !isLikelyInterviewQuestion(normalizedQuestion)) {
+    return;
+  }
+
+  const dedupeKey = normalizedQuestion.toLowerCase();
+  if (dedupeKey === lastCoachedQuestion) {
     return;
   }
 
@@ -2546,7 +2782,7 @@ async function requestLiveCoachGuidance(questionText) {
     if (status) {
       status.textContent = 'Guidance ready for this question.';
     }
-    lastCoachedQuestion = normalizedQuestion;
+    lastCoachedQuestion = dedupeKey;
   } catch (error) {
     if (error.name === 'AbortError') {
       return;
@@ -3462,7 +3698,22 @@ function handleTurnComplete() {
   updateAvatarState();
 
   if (selectedSessionMode === 'practice-live') {
-    void requestLiveCoachGuidance(lastAIQuestionSummary);
+    if (liveCoachDebounceTimer) {
+      clearTimeout(liveCoachDebounceTimer);
+      liveCoachDebounceTimer = null;
+    }
+
+    const promptCandidate = extractCoachQuestionCandidate(liveCoachTurnBuffer || lastAIQuestionSummary);
+    if (promptCandidate) {
+      void requestLiveCoachGuidance(promptCandidate, { force: true });
+    } else {
+      const status = document.getElementById('live-practice-status');
+      if (status) {
+        status.textContent = 'Listening for the next clear interviewer prompt...';
+      }
+    }
+
+    liveCoachTurnBuffer = '';
   }
 
   if (realtimeFeedbackState.longPauseTimer) {
@@ -3693,6 +3944,7 @@ function renderTranscriptMessage(role, text) {
     updateRealtimeFeedbackFromUserText(text);
   } else if (role === 'ai') {
     realtimeFeedbackState.totalAiWords += countWordsInText(text);
+    queueLiveCoachFromAiTranscript(text);
     const sentence = String(text || '').split(/[?.!]/)[0].trim();
     if (sentence.length > 6) {
       lastAIQuestionSummary = sentence.slice(0, 220);
@@ -3851,6 +4103,7 @@ async function endInterview(force = false) {
 }
 
 function cleanupLocalInterviewState() {
+  teardownReplayMixing();
   cleanupAudioEngine();
   stopSetupPreview();
   stopSessionSnapshotPersistence();
@@ -4230,10 +4483,76 @@ function openPracticePanel() {
     return;
   }
   navigateTo('practice');
+  updatePracticeContextNote();
+  updatePracticeModeHelp();
 }
 
 function closePracticePanel() {
   navigateTo('home');
+}
+
+function openSetupForPracticeContext() {
+  navigateTo('home');
+  showSetupWizard();
+  jumpToSetupStep(2);
+  showNotification('Update role, job description, or background, then return to Practice Hub.', 'info');
+}
+
+function prefillPracticeContext() {
+  if (!selectedRole) {
+    selectRole('frontend-dev');
+  }
+
+  loadExample('jd', { notify: false });
+
+  const hasResume = Boolean((document.getElementById('resume-text')?.value || '').trim());
+  if (!hasResume) {
+    loadExample('resume', { notify: false });
+  }
+
+  updatePracticeContextNote();
+  showNotification('Example practice context loaded. You can now generate drills immediately.', 'success');
+}
+
+function updatePracticeModeHelp() {
+  const help = document.getElementById('practice-mode-help');
+  if (!help) {
+    return;
+  }
+
+  const mode = document.getElementById('practice-mode')?.value || 'guided';
+  if (mode === 'blind') {
+    help.textContent = 'Blind mode hides the example answer until after scoring, so you practice under realistic recall pressure.';
+    return;
+  }
+
+  if (mode === 'challenge') {
+    help.textContent = 'Challenge mode applies stricter scoring and expects concise, high-signal answers with stronger structure.';
+    return;
+  }
+
+  help.textContent = 'Guided mode includes a strong example answer and coaching checklist for each drill.';
+}
+
+function updatePracticeContextNote() {
+  const note = document.getElementById('practice-context-note');
+  if (!note) {
+    return;
+  }
+
+  const roleName = getRoleNameForHistory(selectedRole);
+  const jdRaw = document.getElementById('job-description')?.value || '';
+  const jobDescription = jdRaw.trim();
+  const mode = document.getElementById('practice-mode')?.value || 'guided';
+  const modeLabel = mode === 'blind' ? 'Blind' : mode === 'challenge' ? 'Challenge' : 'Guided';
+  const countSelect = document.getElementById('practice-question-count');
+  const requestedCount = countSelect ? Number.parseInt(countSelect.value, 10) || 6 : 6;
+
+  if (jobDescription) {
+    note.textContent = `Generates ${requestedCount} ${modeLabel.toLowerCase()} drill questions for ${roleName}, grounded on your current job description (${jobDescription.length} chars).`;
+  } else {
+    note.textContent = `Generates ${requestedCount} ${modeLabel.toLowerCase()} role-grounded drill questions for ${roleName}. Add a job description first from Home → Setup to get relevant output.`;
+  }
 }
 
 function extractWeakQuestionsFromReport(reportText) {
@@ -4535,6 +4854,11 @@ function startNewInterview() {
   clearSessionSnapshot();
   stopSessionSnapshotPersistence();
   lastAIQuestionSummary = '';
+  liveCoachTurnBuffer = '';
+  if (liveCoachDebounceTimer) {
+    clearTimeout(liveCoachDebounceTimer);
+    liveCoachDebounceTimer = null;
+  }
   avatarState = 'idle';
   updateAvatarState();
   practiceModeState = {
@@ -4816,6 +5140,12 @@ function navigateTo(view) {
     mainNav?.classList.remove('hidden');
     interviewStatus?.classList.add('hidden');
   }
+
+  if (view === 'practice') {
+    updatePracticeModeHelp();
+    updatePracticeContextNote();
+  }
+
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -4823,8 +5153,20 @@ function showSetupWizard() {
   const panel = document.getElementById('setup-panel');
   if (panel) {
     panel.classList.remove('hidden');
+    updateSetupNavigationHints();
     panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+}
+
+function hideSetupWizard() {
+  const panel = document.getElementById('setup-panel');
+  if (!panel) {
+    return;
+  }
+
+  panel.classList.add('hidden');
+  goToStep(1);
+  navigateTo('home');
 }
 
 function saveQuickStartConfig() {
@@ -4923,9 +5265,24 @@ function switchPracticeTab(tabId) {
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.tab === tabId);
   });
+
+  if (tabId === 'text-drills') {
+    updatePracticeContextNote();
+    updatePracticeModeHelp();
+  }
 }
 
 function navigateSetupForLivePractice() {
+  showSetupWizard();
+
+  if (!selectedRole) {
+    const quickConfig = loadQuickStartConfig();
+    const fallbackRole = quickConfig?.role && ROLE_TEMPLATES[quickConfig.role]
+      ? quickConfig.role
+      : 'frontend-dev';
+    selectRole(fallbackRole);
+  }
+
   const modeSelect = document.getElementById('session-mode');
   if (modeSelect) {
     modeSelect.value = 'practice-live';
@@ -4936,7 +5293,24 @@ function navigateSetupForLivePractice() {
   if (advSettings) advSettings.classList.remove('hidden');
   const toggle = document.getElementById('advanced-settings-toggle');
   if (toggle) toggle.setAttribute('aria-expanded', 'true');
+
+  const jdTextarea = document.getElementById('job-description');
+  const jobDescription = (jdTextarea?.value || '').trim();
+
+  if (!jobDescription && jdTextarea) {
+    const fallbackRole = selectedRole && ROLE_TEMPLATES[selectedRole]
+      ? selectedRole
+      : 'frontend-dev';
+    const template = ROLE_TEMPLATES[fallbackRole] || ROLE_TEMPLATES['frontend-dev'];
+    jdTextarea.value = template.jobDescription;
+    updateCharCount('jd-char-count', template.jobDescription.length);
+    goToStep(3);
+    showNotification('Live Practice is enabled. We prefilled a role-based job description — edit if needed, then start.', 'info');
+    return;
+  }
+
   goToStep(3);
+  showNotification('Live Practice is enabled. Review settings and start when ready.', 'success');
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -4982,11 +5356,27 @@ document.addEventListener('DOMContentLoaded', () => {
     handleLivePracticeStyleChange(livePracticeStyleSelect);
   }
 
+  const practiceCountSelect = document.getElementById('practice-question-count');
+  if (practiceCountSelect) {
+    practiceCountSelect.addEventListener('change', updatePracticeContextNote);
+  }
+
+  const practiceModeSelect = document.getElementById('practice-mode');
+  if (practiceModeSelect) {
+    practiceModeSelect.addEventListener('change', () => {
+      updatePracticeModeHelp();
+      updatePracticeContextNote();
+    });
+  }
+
   selectedFocusAreas = Array.from(document.querySelectorAll('input[type="checkbox"][value]'))
     .filter((checkbox) => checkbox.checked)
     .map((checkbox) => String(checkbox.value).toLowerCase())
     .filter((value) => FOCUS_AREA_OPTIONS.includes(value));
   updateFocusAreaSummary();
+  updatePracticeModeHelp();
+  updatePracticeContextNote();
+  updateSetupNavigationHints();
 });
 
 window.addEventListener('pagehide', () => {

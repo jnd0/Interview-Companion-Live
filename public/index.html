@@ -928,6 +928,82 @@
       transform: rotate(180deg);
     }
 
+    .setup-helper-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(30, 58, 95, 0.05) 0%, rgba(184, 115, 51, 0.05) 100%);
+      margin-bottom: 14px;
+    }
+
+    .setup-helper-title {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .step-jump-btn {
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: white;
+      color: var(--text-secondary);
+      transition: all 0.2s ease;
+    }
+
+    .step-jump-btn:hover {
+      border-color: var(--accent-copper);
+      color: var(--accent-copper);
+    }
+
+    .step-jump-btn.active {
+      border-color: var(--accent-navy);
+      background: rgba(30, 58, 95, 0.08);
+      color: var(--accent-navy);
+      font-weight: 600;
+    }
+
+    .setup-status-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .setup-status-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-secondary);
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .setup-status-item .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex: 0 0 auto;
+    }
+
+    .setup-status-item.ready {
+      border-color: rgba(5, 150, 105, 0.35);
+      background: rgba(5, 150, 105, 0.08);
+      color: #065f46;
+    }
+
+    .setup-status-item.ready .status-dot {
+      background: #059669;
+    }
+
     /* Responsive */
     @media (max-width: 768px) {
       .role-grid {
@@ -951,6 +1027,15 @@
       .nav-link {
         font-size: 13px;
         padding: 4px 0;
+      }
+
+      .setup-status-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .setup-helper-bar {
+        flex-direction: column;
+        align-items: flex-start;
       }
     }
 
@@ -1058,6 +1143,11 @@
       
       <!-- Wizard Container -->
       <div class="editorial-card rounded-lg p-6 md:p-8">
+
+        <div class="setup-helper-bar">
+          <p class="setup-helper-title">Fastest path: choose a role, confirm job description, then start interview.</p>
+          <button type="button" onclick="hideSetupWizard()" class="btn-secondary !py-1.5 !px-3 text-xs">Close Setup</button>
+        </div>
         
         <!-- Progress Bar -->
         <div class="progress-bar">
@@ -1071,6 +1161,27 @@
           <div id="line-2" class="progress-line"></div>
           <div class="progress-step">
             <div id="progress-3" class="progress-dot pending">3</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-2 mb-4">
+          <button id="jump-step-1" type="button" onclick="jumpToSetupStep(1)" class="step-jump-btn active">1. Role</button>
+          <button id="jump-step-2" type="button" onclick="jumpToSetupStep(2)" class="step-jump-btn">2. Job Description</button>
+          <button id="jump-step-3" type="button" onclick="jumpToSetupStep(3)" class="step-jump-btn">3. Interview Settings</button>
+        </div>
+
+        <div class="setup-status-grid">
+          <div id="setup-status-role" class="setup-status-item">
+            <span class="status-dot"></span>
+            <span>Role selected</span>
+          </div>
+          <div id="setup-status-jd" class="setup-status-item">
+            <span class="status-dot"></span>
+            <span>Job description added</span>
+          </div>
+          <div id="setup-status-bg" class="setup-status-item">
+            <span class="status-dot"></span>
+            <span>Background added (optional)</span>
           </div>
         </div>
         
@@ -1689,16 +1800,21 @@
         </div>
 
         <div class="tab-bar">
-          <button class="tab-btn active" data-tab="text-drills" onclick="switchPracticeTab('text-drills')">Text Drills</button>
-          <button class="tab-btn" data-tab="live-practice" onclick="switchPracticeTab('live-practice')">Live Practice</button>
+          <button class="tab-btn active" data-tab="text-drills" onclick="switchPracticeTab('text-drills')">Text Drills (Type)</button>
+          <button class="tab-btn" data-tab="live-practice" onclick="switchPracticeTab('live-practice')">Live Practice (Voice)</button>
         </div>
 
         <div class="p-6">
           <div id="practice-config">
+            <div class="editorial-card rounded-lg p-4 mb-4 bg-[var(--bg-secondary)]">
+              <p class="text-xs uppercase tracking-wider text-[var(--text-muted)] font-medium mb-1">What this generates</p>
+              <p id="practice-context-note" class="text-sm text-[var(--text-secondary)]">A role-grounded practice question bank based on your current job description and setup context.</p>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
               <label class="block">
                 <span class="text-xs uppercase tracking-wider text-[var(--text-muted)] font-medium">Practice Mode</span>
-                <select id="practice-mode" class="editorial-input mt-2">
+                <select id="practice-mode" class="editorial-input mt-2" onchange="updatePracticeModeHelp()">
                   <option value="guided">Guided</option>
                   <option value="blind">Blind</option>
                   <option value="challenge">Challenge</option>
@@ -1715,10 +1831,17 @@
               </label>
             </div>
 
+            <p id="practice-mode-help" class="text-xs text-[var(--text-secondary)] mb-4">Guided mode includes a strong example answer and coaching checklist for each drill.</p>
+
+            <div class="flex flex-wrap gap-2 mb-4">
+              <button type="button" onclick="openSetupForPracticeContext()" class="btn-secondary !py-1.5 !px-3 text-xs">Edit Setup Context</button>
+              <button type="button" onclick="prefillPracticeContext()" class="btn-secondary !py-1.5 !px-3 text-xs">Use Example Context</button>
+            </div>
+
             <div id="practice-loading" class="hidden text-sm text-[var(--text-secondary)] mb-4">Generating practice bank...</div>
 
             <div class="flex gap-3">
-              <button onclick="startPracticeMode()" class="btn-primary">Generate Practice Session</button>
+              <button onclick="startPracticeMode()" class="btn-primary">Generate Role-Grounded Drills</button>
               <button onclick="closePracticePanel()" class="btn-secondary">Back</button>
             </div>
           </div>
@@ -1765,7 +1888,8 @@
             <h3 class="font-display text-xl font-semibold mb-2">Live Practice Mode</h3>
             <p class="text-sm text-[var(--text-secondary)] max-w-md mx-auto mb-6">Start a real-time interview with AI coaching overlays. The interviewer speaks naturally while you get answer guidance and scoring live.</p>
             <div class="flex flex-col sm:flex-row gap-3 justify-center max-w-sm mx-auto">
-              <button onclick="showSetupWizard(); navigateSetupForLivePractice()" class="btn-primary">Set Up Live Practice</button>
+              <button onclick="navigateSetupForLivePractice()" class="btn-primary">Set Up Live Practice</button>
+              <button onclick="openSetupForPracticeContext()" class="btn-secondary">Edit JD Context</button>
               <button onclick="navigateTo('home')" class="btn-secondary">Back</button>
             </div>
           </div>
